@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: lomwonglen
+    name: meetyou
     runtime: node
     plan: free
     buildCommand: ""

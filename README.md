@@ -1,4 +1,4 @@
-# ล้อมวงเล่น (Lomwonglen Clone)
+# meetyou
 
 บอร์ดเกมปาร์ตี้บนเว็บสไตล์มือถือ-เฟิร์สต์ เล่นด้วยมือถือของทุกคนในวง สร้างด้วย Node.js (Zero-dependency HTTP + RFC 6455 WebSocket) และ Vanilla ES Modules
 

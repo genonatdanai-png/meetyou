@@ -559,5 +559,5 @@ wss.on('connection', (ws) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`ล้อมวงเล่น server running at http://localhost:${PORT}`);
+  console.log(`meetyou server running at http://localhost:${PORT}`);
 });

@@ -1,7 +1,7 @@
 {
-  "name": "lomwonglen",
+  "name": "meetyou",
   "version": "1.0.0",
-  "description": "ล้อมวงเล่น - บอร์ดเกมปาร์ตี้ เล่นด้วยมือถือของทุกคนในวง",
+  "description": "meetyou - บอร์ดเกมปาร์ตี้ เล่นด้วยมือถือของทุกคนในวง",
   "type": "module",
   "main": "server/index.js",
   "scripts": {

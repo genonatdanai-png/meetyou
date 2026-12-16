@@ -12,8 +12,8 @@ import { connectWS, sendWS, onWSMessage, getConnected, playTone, haptic, showToa
 import { renderRoomLobby, renderGameSettingsPage, bindRoomEvents } from './room.js';
 import { renderGameScreen, bindGameEvents } from './games.js';
 
-const STORAGE_KEY = 'lomwonglen_profile_v1';
-const HISTORY_KEY = 'lomwonglen_history_v1';
+const STORAGE_KEY = 'meetyou_profile_v1';
+const HISTORY_KEY = 'meetyou_history_v1';
 
 function loadProfile() {
   try {
@@ -179,7 +179,7 @@ function renderTopBar() {
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
         <button class="wordmark" id="btn-logo-home">
-          <span class="wm-a">ล้อมวง</span><span class="wm-b">เล่น</span>
+          <span class="wm-a">meet</span><span class="wm-b">you</span>
         </button>
       </div>
       <div class="topbar-right">
@@ -230,7 +230,7 @@ function renderOnboarding() {
   const slides = [
     {
       icon: renderBrandIcon(118),
-      title: 'ล้อมวงเล่น',
+      title: 'meetyou',
       sub: 'บอร์ดเกมปาร์ตี้ เล่นด้วยมือถือของทุกคนในวง'
     },
     {
@@ -273,7 +273,7 @@ function renderNameScreen() {
         </div>
         <div class="name-card">
           <div class="wordmark" style="font-size:32px">
-            <span class="wm-a">ล้อมวง</span><span class="wm-b">เล่น</span>
+            <span class="wm-a">meet</span><span class="wm-b">you</span>
           </div>
           <div class="name-sub">บอร์ดเกมสุดง่าย บนมือถือ</div>
 
@@ -499,7 +499,7 @@ function renderDrawer() {
         <div class="drawer-head">
           <div class="row">
             ${renderBrandIcon(34)}
-            <span class="wordmark" style="font-size:20px"><span class="wm-a">ล้อมวง</span><span class="wm-b">เล่น</span></span>
+            <span class="wordmark" style="font-size:20px"><span class="wm-a">meet</span><span class="wm-b">you</span></span>
           </div>
           <button class="modal-close" id="btn-close-drawer">×</button>
         </div>
@@ -508,7 +508,7 @@ function renderDrawer() {
         <button class="drawer-item" data-drw="onb">✨ วิธีใช้แอป</button>
         <button class="drawer-item" data-drw="feedback">💬 แจ้งปัญหา / เสนอแนะ</button>
         <button class="drawer-item danger" data-drw="logout">🚪 ออกจากระบบ</button>
-        <div class="drawer-foot">เวอร์ชัน v1.0 · ล้อมวงเล่น</div>
+        <div class="drawer-foot">เวอร์ชัน v1.0 · meetyou</div>
       </aside>
     </div>
   `;
