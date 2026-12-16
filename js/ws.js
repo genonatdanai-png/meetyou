@@ -1,7 +1,14 @@
+import { initLocalFallback, handleLocalMessage } from './localFallback.js';
+
 let socket = null;
 let reconnectTimer = null;
 let listeners = [];
 let isConnected = false;
+let useLocalMode = false;
+
+function dispatch(msg) {
+  for (const fn of listeners) fn(msg);
+}
 
 export function onWSMessage(fn) {
   listeners.push(fn);
@@ -12,17 +19,32 @@ export function getConnected() {
 }
 
 export function sendWS(obj) {
+  if (useLocalMode) {
+    handleLocalMessage(obj);
+    return;
+  }
   if (socket && socket.readyState === WebSocket.OPEN) {
     socket.send(JSON.stringify(obj));
   }
 }
 
 export function connectWS(getProfile) {
+  const customServer = new URLSearchParams(location.search).get('server');
+
+  // If hosted on static GitHub Pages without a custom ?server=wss://..., activate local mode immediately
+  if (!customServer && location.hostname.endsWith('github.io')) {
+    useLocalMode = true;
+    isConnected = true;
+    setTimeout(() => initLocalFallback(getProfile(), dispatch), 50);
+    return;
+  }
+
   if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) {
     return;
   }
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  socket = new WebSocket(`${proto}//${location.host}`);
+  const wsUrl = customServer || `${proto}//${location.host}`;
+  socket = new WebSocket(wsUrl);
 
   socket.addEventListener('open', () => {
     isConnected = true;
@@ -36,7 +58,7 @@ export function connectWS(getProfile) {
       hiddenOnline: p.hiddenOnline,
       allowInvites: p.allowInvites
     });
-    for (const fn of listeners) fn({ type: '_conn', connected: true });
+    dispatch({ type: '_conn', connected: true });
   });
 
   socket.addEventListener('message', (ev) => {
@@ -46,12 +68,12 @@ export function connectWS(getProfile) {
     } catch {
       return;
     }
-    for (const fn of listeners) fn(msg);
+    dispatch(msg);
   });
 
   socket.addEventListener('close', () => {
     isConnected = false;
-    for (const fn of listeners) fn({ type: '_conn', connected: false });
+    dispatch({ type: '_conn', connected: false });
     clearTimeout(reconnectTimer);
     reconnectTimer = setTimeout(() => connectWS(getProfile), 1800);
   });
