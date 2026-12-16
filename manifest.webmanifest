@@ -1,6 +1,6 @@
 {
-  "name": "ล้อมวงเล่น",
-  "short_name": "ล้อมวงเล่น",
+  "name": "meetyou",
+  "short_name": "meetyou",
   "description": "บอร์ดเกมปาร์ตี้ เล่นด้วยมือถือของทุกคนในวง",
   "start_url": "./",
   "display": "standalone",
