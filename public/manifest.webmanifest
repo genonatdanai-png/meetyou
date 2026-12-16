@@ -1,0 +1,10 @@
+{
+  "name": "ล้อมวงเล่น",
+  "short_name": "ล้อมวงเล่น",
+  "description": "บอร์ดเกมปาร์ตี้ เล่นด้วยมือถือของทุกคนในวง",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f7fc",
+  "theme_color": "#f4f7fc",
+  "lang": "th"
+}
