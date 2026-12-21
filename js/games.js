@@ -290,9 +290,10 @@ function renderTaboo(room, game, myId, isHost) {
 
   if (game.phase === 'guess_self') {
     const mine = d.selfGuesses?.[myId];
+    const guessedCount = d.selfGuessedCount ?? Object.values(d.selfGuesses || {}).filter(Boolean).length;
     return `<div class="card" style="text-align:center">
       <h3 style="margin:0 0 6px">ทายคำต้องห้ามของตัวเอง!</h3>
-      <p class="muted">ถ้าทายถูก รับเพิ่มทันที +1 คะแนน</p>
+      <p class="muted">ถ้าทายถูก รับเพิ่มทันที +1 คะแนน · ส่งแล้ว ${guessedCount}/${room.players.length} คน</p>
       ${mine
         ? `<div class="pill-tag ${mine.correct ? 'ok' : 'bad'}">คุณทาย "${escHtml(mine.guess)}" — ${mine.correct ? 'ถูกต้อง! +1' : 'ยังไม่ถูก'}</div>`
         : `<form id="form-taboo-self" class="row mt-12">
