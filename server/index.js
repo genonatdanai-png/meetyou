@@ -10,7 +10,8 @@ import {
   createGameState,
   sanitizeGameForPlayer,
   handleGameAction,
-  runBotStep
+  runBotStep,
+  checkPhaseTimeout
 } from './gameEngine.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -173,10 +174,13 @@ function removeUserFromRoom(user) {
   broadcastRoom(room);
 }
 
-// Bot automation loop
+// Bot automation & phase timeout loop
 setInterval(() => {
   for (const room of rooms.values()) {
-    if (room.game && runBotStep(room)) {
+    if (!room.game) continue;
+    const c1 = checkPhaseTimeout(room);
+    const c2 = runBotStep(room);
+    if (c1 || c2) {
       broadcastRoom(room);
     }
   }

@@ -5,7 +5,8 @@ import {
   createGameState,
   sanitizeGameForPlayer,
   handleGameAction,
-  runBotStep
+  runBotStep,
+  checkPhaseTimeout
 } from './engine/gameEngine.js';
 
 const BROKERS = [
@@ -39,6 +40,7 @@ const discoveredUsers = new Map(); // userId -> { ...user, seenAt }
 // Active room state (if I am host, hostedRoom holds authoritative state; if guest, guestRoomCode holds code)
 let hostedRoom = null;
 let guestRoomCode = null;
+let guestLastRev = 0;
 let joinTimeout = null;
 let loopsStarted = false;
 
@@ -48,6 +50,10 @@ function userTopic(uid) {
 
 function hostTopic(code) {
   return `${PREFIX}/room/${code}/to-host`;
+}
+
+function tickTopic(code) {
+  return `${PREFIX}/room/${code}/tick`;
 }
 
 function myProfile() {
@@ -114,6 +120,7 @@ function emitLobby() {
 function buildRoomPayloadFor(room, viewerId) {
   return {
     type: 'room_state',
+    rev: room.rev || 1,
     room: {
       code: room.code,
       gameId: room.gameId,
@@ -133,6 +140,7 @@ function buildRoomPayloadFor(room, viewerId) {
 
 function broadcastHostedRoom() {
   if (!hostedRoom) return;
+  hostedRoom.rev = (hostedRoom.rev || 0) + 1;
   const me = myProfile();
   for (const p of hostedRoom.players) {
     if (p.isBot) continue;
@@ -143,6 +151,7 @@ function broadcastHostedRoom() {
       mqtt?.publish(userTopic(p.id), payload);
     }
   }
+  mqtt?.publish(tickTopic(hostedRoom.code), { rev: hostedRoom.rev });
   announceHostedRoom();
 }
 
@@ -198,6 +207,13 @@ function processHostMessage(fromId, fromProfile, msg) {
   if (!hostedRoom) return;
   const room = hostedRoom;
   const isHost = fromId === room.hostId;
+
+  if (msg.type === 'sync_room') {
+    if (room.players.some((p) => p.id === fromId)) {
+      sendToUser(fromId, buildRoomPayloadFor(room, fromId));
+    }
+    return;
+  }
 
   if (msg.type === 'join_room') {
     const existing = room.players.find((p) => p.id === fromId);
@@ -405,6 +421,10 @@ export function startOnlineRelay(getProfile, onMessage) {
       mqtt.subscribe(PRESENCE_TOPIC);
       mqtt.subscribe(userTopic(me.id));
       if (hostedRoom) mqtt.subscribe(hostTopic(hostedRoom.code));
+      if (guestRoomCode) {
+        mqtt.subscribe(tickTopic(guestRoomCode));
+        mqtt.publish(hostTopic(guestRoomCode), { from: me.id, profile: myProfile(), msg: { type: 'sync_room' } });
+      }
       announcePresence();
       if (hostedRoom) announceHostedRoom();
       emitFn({
@@ -446,12 +466,29 @@ export function startOnlineRelay(getProfile, onMessage) {
     if (topic === userTopic(me.id)) {
       if (data.type === 'room_state') {
         clearTimeout(joinTimeout);
-        guestRoomCode = data.room?.code || guestRoomCode;
+        const code = data.room?.code || guestRoomCode;
+        if (code && code !== guestRoomCode) {
+          if (guestRoomCode) mqtt?.unsubscribe(tickTopic(guestRoomCode));
+          mqtt?.subscribe(tickTopic(code));
+        }
+        guestRoomCode = code;
+        if (data.rev) guestLastRev = data.rev;
       } else if (data.type === 'left_room' || data.type === 'error' || data.type === 'need_password') {
         clearTimeout(joinTimeout);
-        if (data.type === 'left_room') guestRoomCode = null;
+        if (data.type === 'left_room') {
+          if (guestRoomCode) mqtt?.unsubscribe(tickTopic(guestRoomCode));
+          guestRoomCode = null;
+          guestLastRev = 0;
+        }
       }
       emitFn(data);
+      return;
+    }
+
+    if (guestRoomCode && topic === tickTopic(guestRoomCode)) {
+      if (data.rev && data.rev > guestLastRev) {
+        mqtt?.publish(hostTopic(guestRoomCode), { from: me.id, profile: myProfile(), msg: { type: 'sync_room' } });
+      }
       return;
     }
 
@@ -466,20 +503,34 @@ export function startOnlineRelay(getProfile, onMessage) {
 
   if (!loopsStarted) {
     loopsStarted = true;
-    // Bot tick for hosted room
+    // Bot tick & phase timeout for hosted room
     setInterval(() => {
-      if (hostedRoom && hostedRoom.game && runBotStep(hostedRoom)) {
+      if (!hostedRoom || !hostedRoom.game) return;
+      const c1 = checkPhaseTimeout(hostedRoom);
+      const c2 = runBotStep(hostedRoom);
+      if (c1 || c2) {
         broadcastHostedRoom();
       }
     }, 1300);
 
-    // Periodic room & presence heartbeat
+    // Periodic room, tick & presence heartbeat (ensures guests never miss a round transition)
     setInterval(() => {
       if (!mqtt?.connected) return;
       announcePresence();
-      if (hostedRoom) announceHostedRoom();
-      else emitLobby();
-    }, 4500);
+      if (hostedRoom) {
+        announceHostedRoom();
+        mqtt.publish(tickTopic(hostedRoom.code), { rev: hostedRoom.rev || 1 });
+      } else {
+        emitLobby();
+      }
+    }, 3500);
+
+    // Re-sync immediately when returning from background / lock screen on mobile
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && guestRoomCode && mqtt?.connected) {
+        mqtt.publish(hostTopic(guestRoomCode), { from: myProfile().id, profile: myProfile(), msg: { type: 'sync_room' } });
+      }
+    });
 
     window.addEventListener('beforeunload', () => {
       if (hostedRoom) closeHostedRoom();
@@ -524,6 +575,13 @@ export function sendOnlineRelay(msg) {
     return;
   }
 
+  if (msg.type === 'sync_room') {
+    if (room.players.some((p) => p.id === fromId)) {
+      sendToUser(fromId, buildRoomPayloadFor(room, fromId));
+    }
+    return;
+  }
+
   if (msg.type === 'join_room') {
     const code = String(msg.code || '').trim();
     if (!code) return;
@@ -533,6 +591,8 @@ export function sendOnlineRelay(msg) {
     }
     if (hostedRoom) closeHostedRoom();
     guestRoomCode = code;
+    guestLastRev = 0;
+    mqtt?.subscribe(tickTopic(code));
     clearTimeout(joinTimeout);
     joinTimeout = setTimeout(() => {
       emitFn({ type: 'error', message: `ไม่พบห้อง ${code} หรือกัปตันไม่ได้เปิดห้องอยู่` });

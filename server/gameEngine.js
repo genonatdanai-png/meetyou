@@ -351,6 +351,7 @@ export function sanitizeGameForPlayer(room, game, viewerId) {
       submittedIds: Object.keys(d.submitted || {}),
       words: visibleWords,
       eliminated: d.eliminated,
+      selfGuessedCount: Object.keys(d.selfGuesses || {}).length,
       selfGuesses: game.phase === 'round_end' || game.phase === 'game_end'
         ? d.selfGuesses
         : { [viewerId]: d.selfGuesses[viewerId] }
@@ -509,7 +510,7 @@ export function handleGameAction(room, playerId, action, payload = {}) {
       const targetId = d.targets[playerId];
       d.submitted[playerId] = true;
       d.words[targetId] = word;
-      if (Object.keys(d.submitted).length >= room.players.length) {
+      if (room.players.every((p) => Boolean(d.submitted[p.id]))) {
         game.phase = 'play';
         game.phaseEndsAt = Date.now() + (game.settings.timeSec || 600) * 1000;
       }
@@ -573,7 +574,7 @@ export function handleGameAction(room, playerId, action, payload = {}) {
       const targetId = d.targets[playerId];
       d.submitted[playerId] = true;
       d.words[targetId] = word;
-      if (Object.keys(d.submitted).length >= room.players.length) {
+      if (room.players.every((p) => Boolean(d.submitted[p.id]))) {
         game.phase = 'play';
         game.phaseEndsAt = Date.now() + (game.settings.timeSec || 600) * 1000;
       }
@@ -621,7 +622,7 @@ export function handleGameAction(room, playerId, action, payload = {}) {
           const p = room.players.find((x) => x.id === playerId);
           game.log.push(`🎯 ${p?.name} ทายคำต้องห้ามของตัวเองถูก "${d.words[playerId]}" (+1)`);
         }
-        if (Object.keys(d.selfGuesses).length >= room.players.length) {
+        if (room.players.every((p) => Boolean(d.selfGuesses[p.id]))) {
           game.phase = 'round_end';
         }
       }
@@ -1121,6 +1122,20 @@ function resolveCheeseVote(room, game) {
     d.roundSummary = `😈 ${topIds.length > 1 ? 'โหวตเสมอ!' : 'จับผิดตัว!'} หนูตัวจี๊ด (${thiefName}) หนีรอด ฝ่ายขโมยชีสชนะ (+1 คะแนน)`;
   }
   game.phase = 'round_end';
+}
+
+// ==================== PHASE TIMEOUT CHECK ====================
+export function checkPhaseTimeout(room) {
+  const game = room.game;
+  if (!game || !game.phaseEndsAt) return false;
+  if (Date.now() < game.phaseEndsAt) return false;
+
+  if (game.id === 'taboo' && game.phase === 'guess_self') {
+    game.phase = 'round_end';
+    game.phaseEndsAt = null;
+    return true;
+  }
+  return false;
 }
 
 // ==================== SMART BOT AUTOMATION ====================
