@@ -72,17 +72,20 @@ const state = {
   }
 };
 
+// Check URL ?room=XXXX
+let pendingJoinRoom = new URLSearchParams(location.search).get('room');
+
 // Initial route decision
-if (!state.profile.seenOnboarding) {
+if (pendingJoinRoom) {
+  state.profile.seenOnboarding = true;
+  state.route = state.profile.name ? 'home' : 'name';
+} else if (!state.profile.seenOnboarding) {
   state.route = 'onboarding';
 } else if (!state.profile.name) {
   state.route = 'name';
 } else {
   state.route = 'home';
 }
-
-// Check URL ?room=XXXX
-const urlRoom = new URLSearchParams(location.search).get('room');
 
 onWSMessage((msg) => {
   if (msg.type === '_conn') {
@@ -93,8 +96,10 @@ onWSMessage((msg) => {
     saveProfile();
     state.publicRooms = msg.rooms || [];
     state.onlineUsers = msg.online || [];
-    if (urlRoom && state.profile.name && !state.room) {
-      sendWS({ type: 'join_room', code: urlRoom, byCodeDirect: true });
+    if (pendingJoinRoom && state.profile.name && !state.room) {
+      const code = pendingJoinRoom;
+      pendingJoinRoom = null;
+      sendWS({ type: 'join_room', code, byCodeDirect: true });
     }
     render();
   } else if (msg.type === 'lobby_update') {
@@ -648,7 +653,7 @@ function renderModal() {
         `).join('');
   } else if (state.modal === 'share' && state.room) {
     title = 'แชร์ห้อง';
-    const link = `${location.origin}/?room=${state.room.code}`;
+    const link = `${location.origin}${location.pathname}?room=${state.room.code}`;
     content = `
       <div style="text-align:center;padding:12px 0">
         <div class="muted">เลขห้อง</div>
@@ -800,7 +805,7 @@ function renderModal() {
 
   // Share
   root.querySelector('#btn-copy-link')?.addEventListener('click', () => {
-    const link = `${location.origin}/?room=${state.room.code}`;
+    const link = `${location.origin}${location.pathname}?room=${state.room.code}`;
     navigator.clipboard?.writeText(link).catch(() => {});
     showToast('คัดลอกลิงก์ห้องแล้ว!');
     closeModal();
@@ -867,6 +872,11 @@ function render() {
       sendWS({ type: 'update_profile', name });
       state.route = 'home';
       render();
+      if (pendingJoinRoom) {
+        const code = pendingJoinRoom;
+        pendingJoinRoom = null;
+        sendWS({ type: 'join_room', code, byCodeDirect: true });
+      }
     });
     return;
   }

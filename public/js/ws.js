@@ -1,12 +1,13 @@
-import { initLocalFallback, handleLocalMessage } from './localFallback.js';
+import { startOnlineRelay, sendOnlineRelay } from './onlineRelay.js';
 
 let socket = null;
 let reconnectTimer = null;
 let listeners = [];
 let isConnected = false;
-let useLocalMode = false;
+let useOnlineRelay = false;
 
 function dispatch(msg) {
+  if (msg.type === '_conn') isConnected = Boolean(msg.connected);
   for (const fn of listeners) fn(msg);
 }
 
@@ -19,8 +20,8 @@ export function getConnected() {
 }
 
 export function sendWS(obj) {
-  if (useLocalMode) {
-    handleLocalMessage(obj);
+  if (useOnlineRelay) {
+    sendOnlineRelay(obj);
     return;
   }
   if (socket && socket.readyState === WebSocket.OPEN) {
@@ -31,11 +32,10 @@ export function sendWS(obj) {
 export function connectWS(getProfile) {
   const customServer = new URLSearchParams(location.search).get('server');
 
-  // If hosted on static GitHub Pages without a custom ?server=wss://..., activate local mode immediately
-  if (!customServer && location.hostname.endsWith('github.io')) {
-    useLocalMode = true;
-    isConnected = true;
-    setTimeout(() => initLocalFallback(getProfile(), dispatch), 50);
+  // On static hosts like GitHub Pages (without custom ?server=wss://...), use real-time MQTT-over-WSS relay
+  if (!customServer && (location.hostname.endsWith('github.io') || location.protocol === 'file:')) {
+    useOnlineRelay = true;
+    startOnlineRelay(getProfile, dispatch);
     return;
   }
 
