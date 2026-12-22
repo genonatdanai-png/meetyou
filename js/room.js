@@ -29,6 +29,16 @@ export function formatRoomSummary(room) {
   if (room.gameId === 'cheese') {
     return `<strong>${s.rounds || 3}</strong> รอบ · คุยบลัฟ <strong>${Math.round((s.discussSec || 180) / 60)} นาที</strong>`;
   }
+  if (room.gameId === 'spyfall') {
+    return `<strong>${s.rounds || 3}</strong> รอบ · สืบสวน <strong>${Math.round((s.discussSec || 300) / 60)} นาที</strong>`;
+  }
+  if (room.gameId === 'truthdare') {
+    const lv = s.level === 'chill' ? 'ชิลล์' : s.level === 'spicy' ? 'เผ็ดร้อน' : 'ปาร์ตี้';
+    return `<strong>${s.rounds || 5}</strong> รอบ · ระดับ <strong>${lv}</strong>`;
+  }
+  if (['wavelength', 'mostlikely', 'wordbomb', 'fakeartist'].includes(room.gameId)) {
+    return `<strong>${s.rounds || 3}</strong> รอบ`;
+  }
   return '';
 }
 
@@ -267,6 +277,36 @@ export function renderGameSettingsPage(state) {
         ${[60, 120, 180, 300].map((sec) => `<button type="button" class="seg-btn ${s.discussSec === sec ? 'active' : ''}" data-ds="discussSec" data-val="${sec}">${sec / 60} นาที</button>`).join('')}
       </div>
     `;
+  } else if (gid === 'spyfall') {
+    fields = `
+      ${roundsRow}
+      <div class="set-label">เวลาสืบสวน</div>
+      <div class="seg-track">
+        ${[180, 300, 420, 600].map((sec) => `<button type="button" class="seg-btn ${s.discussSec === sec ? 'active' : ''}" data-ds="discussSec" data-val="${sec}">${sec / 60} นาที</button>`).join('')}
+      </div>
+    `;
+  } else if (gid === 'truthdare') {
+    fields = `
+      <div class="set-label">จำนวนรอบ</div>
+      <div class="seg-track">
+        ${[3, 5, 7, 10].map((r) => `<button type="button" class="seg-btn ${s.rounds === r ? 'active' : ''}" data-ds="rounds" data-val="${r}">${r} รอบ</button>`).join('')}
+      </div>
+      <div class="set-label">ระดับความแซ่บ</div>
+      <div class="seg-track">
+        <button type="button" class="seg-btn ${s.level === 'chill' ? 'active' : ''}" data-ds="level" data-val="chill">ชิลล์ 🌿</button>
+        <button type="button" class="seg-btn ${(!s.level || s.level === 'party') ? 'active' : ''}" data-ds="level" data-val="party">ปาร์ตี้ 🎉</button>
+        <button type="button" class="seg-btn ${s.level === 'spicy' ? 'active' : ''}" data-ds="level" data-val="spicy">เผ็ดร้อน 🔥</button>
+      </div>
+    `;
+  } else if (gid === 'mostlikely') {
+    fields = `
+      <div class="set-label">จำนวนรอบ</div>
+      <div class="seg-track">
+        ${[3, 5, 7, 10].map((r) => `<button type="button" class="seg-btn ${s.rounds === r ? 'active' : ''}" data-ds="rounds" data-val="${r}">${r} รอบ</button>`).join('')}
+      </div>
+    `;
+  } else if (['wavelength', 'wordbomb', 'fakeartist'].includes(gid)) {
+    fields = roundsRow;
   } else if (gid === 'werewolf') {
     const customList = s.customRoles || [];
     fields = `

@@ -246,7 +246,7 @@ function renderOnboarding() {
     {
       icon: `<div style="width:118px;height:118px;border-radius:50%;background:#15a370;display:grid;place-items:center;font-size:52px">🎲</div>`,
       title: 'เลือกเกม แล้วเริ่มเลย',
-      sub: 'รวม 6 บอร์ดเกมสุดฮิต ไม่ต้องพกการ์ดหรือจดคะแนนให้วุ่นวาย'
+      sub: 'รวม 12 บอร์ดเกมสุดฮิต ไม่ต้องพกการ์ดหรือจดคะแนนให้วุ่นวาย'
     }
   ];
   const cur = slides[state.onbSlide];
@@ -485,7 +485,7 @@ function renderGlobalSettings() {
     <div class="card">
       <div class="set-label" style="margin-top:0">ช่วยเหลือและข้อมูลแอป</div>
       <button class="set-row" style="width:100%" id="btn-set-onb"><span>วิธีใช้แอป</span><span class="muted">›</span></button>
-      <button class="set-row" style="width:100%" id="btn-set-rules"><span>กติกาเกมทั้ง 6 เกม</span><span class="muted">›</span></button>
+      <button class="set-row" style="width:100%" id="btn-set-rules"><span>กติกาเกมทั้ง 12 เกม</span><span class="muted">›</span></button>
       <button class="set-row" style="width:100%" id="btn-set-feedback"><span>แจ้งปัญหา / เสนอแนะ</span><span class="muted">›</span></button>
       <button class="set-row" style="width:100%;color:var(--bad)" id="btn-logout"><strong>ออกจากระบบ (เปลี่ยนชื่อ)</strong><span>›</span></button>
     </div>
@@ -1034,7 +1034,7 @@ function render() {
       if (activeName === 'text') chatInp.focus();
     }
     if (state.room.game) {
-      bindGameEvents(app);
+      bindGameEvents(app, state.room, state.profile.userId);
     }
   }
 }
