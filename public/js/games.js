@@ -99,6 +99,47 @@ function renderRoundOrGameEnd(room, game, myId) {
         }).join('')}
       </div>
     </div>`;
+  } else if (game.id === 'wavelength' && d.guesses) {
+    extraReveal = `<div class="card">
+      <div class="row-between"><strong>${escHtml(d.leftLabel)}</strong><strong>${escHtml(d.rightLabel)}</strong></div>
+      <div class="spectrum-bar">
+        <div class="spectrum-zone" style="left:${d.target}%;width:24%"></div>
+        <div class="spectrum-bullseye" style="left:${d.target}%"></div>
+        ${Object.entries(d.guesses).map(([pid, val]) => {
+          const p = getPlayer(room, pid);
+          return `<div class="spectrum-pin" style="left:${val}%" title="${escHtml(p.name)}: ${val}%">${escHtml(p.name.slice(0, 1))}</div>`;
+        }).join('')}
+      </div>
+      <div class="mt-12">
+        ${Object.entries(d.guesses).map(([pid, val]) => {
+          const p = getPlayer(room, pid);
+          const dist = Math.abs(val - d.target);
+          return `<div class="score-row">
+            <div class="row">${renderAvatar(p.avatar, p.border, 28)} <strong>${escHtml(p.name)}</strong></div>
+            <span class="pill-tag ${dist <= 12 ? 'ok' : ''}">ทาย ${val}% (ห่าง ${dist})</span>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  } else if (game.id === 'mostlikely' && d.counts) {
+    const totalV = Math.max(1, room.players.length);
+    extraReveal = `<div class="card">
+      <div class="set-label" style="margin-top:0">${escHtml(d.question)}</div>
+      ${room.players.map((p) => {
+        const cnt = d.counts[p.id] || 0;
+        const pct = Math.round((cnt / totalV) * 100);
+        return `<div class="score-row">
+          <div class="row">${renderAvatar(p.avatar, p.border, 28)} <strong>${escHtml(p.name)} ${d.topIds?.includes(p.id) ? '👑' : ''}</strong></div>
+          <span class="pill-tag ${d.topIds?.includes(p.id) ? 'warn' : ''}">${cnt} โหวต (${pct}%)</span>
+        </div>`;
+      }).join('')}
+    </div>`;
+  } else if (game.id === 'fakeartist') {
+    const fake = getPlayer(room, d.fakeId);
+    extraReveal = `<div class="card" style="text-align:center">
+      <div class="muted">โจทย์: <strong>${escHtml(d.word)}</strong> (หมวด ${escHtml(d.category)}) · ตัวปลอมคือ <strong>${escHtml(fake.name)}</strong></div>
+      <canvas id="fake-canvas" class="draw-canvas mt-8" width="600" height="450"></canvas>
+    </div>`;
   }
 
   return `
@@ -131,7 +172,13 @@ export function renderGameScreen(room, myId) {
     undercover: 'purple',
     insider: 'teal',
     werewolf: 'dark',
-    cheese: 'orange'
+    cheese: 'orange',
+    spyfall: 'dark',
+    wavelength: 'blue',
+    mostlikely: 'coral',
+    wordbomb: 'coral',
+    truthdare: 'purple',
+    fakeartist: 'gold'
   }[game.id] || 'blue';
 
   const timerStr = fmtTime(game.phaseEndsAt);
@@ -151,6 +198,18 @@ export function renderGameScreen(room, myId) {
     body = renderWerewolf(room, game, myId, isHost);
   } else if (game.id === 'cheese') {
     body = renderCheese(room, game, myId, isHost);
+  } else if (game.id === 'spyfall') {
+    body = renderSpyfall(room, game, myId, isHost);
+  } else if (game.id === 'wavelength') {
+    body = renderWavelength(room, game, myId);
+  } else if (game.id === 'mostlikely') {
+    body = renderMostLikely(room, game, myId);
+  } else if (game.id === 'wordbomb') {
+    body = renderWordBomb(room, game, myId);
+  } else if (game.id === 'truthdare') {
+    body = renderTruthDare(room, game, myId);
+  } else if (game.id === 'fakeartist') {
+    body = renderFakeArtist(room, game, myId);
   }
 
   return `
@@ -205,6 +264,12 @@ function phaseLabel(game) {
     roll: 'ทอยลูกเต๋าใต้ถ้วย',
     night_wake: 'กลางคืน — ตื่นตามเวลา',
     day_discuss: 'กลางวัน — อ้างเวลาตื่น',
+    clue: 'ผู้ส่งคลื่นกำลังใบ้คำ',
+    guess: 'เลื่อนเข็มจูนคลื่น!',
+    choose: 'เลือกความจริง หรือ คำท้า',
+    perform: 'ทำภารกิจและโหวตตัดสิน',
+    draw: 'ผลัดกันวาดคนละ 1 เส้น',
+    fake_guess: 'ตัวปลอมเดาโจทย์',
     round_end: 'สรุปผลรอบนี้',
     game_end: 'สรุปผลเกม'
   };
@@ -688,7 +753,7 @@ function renderCheese(room, game, myId, isHost) {
   `;
 }
 
-export function bindGameEvents(container) {
+export function bindGameEvents(container, room, myId) {
   container.querySelectorAll('[data-ga]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const action = btn.dataset.ga;
@@ -701,6 +766,8 @@ export function bindGameEvents(container) {
       } else if (action === 'mod_ans') {
         const text = document.getElementById('ins-q-text')?.value || '';
         sendWS({ type: 'game_action', action: 'mod_answer', payload: { answer: btn.dataset.ans, text } });
+      } else if (action === 'spy_guess') {
+        sendWS({ type: 'game_action', action: 'spy_guess', payload: { location: btn.dataset.loc } });
       } else {
         sendWS({
           type: 'game_action',
@@ -759,4 +826,366 @@ export function bindGameEvents(container) {
       sendWS({ type: 'game_action', action: 'mrwhite_guess', payload: { guess } });
     });
   }
+
+  // Wavelength forms
+  const wlClue = container.querySelector('#form-wl-clue');
+  if (wlClue) {
+    wlClue.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const clue = new FormData(wlClue).get('clue');
+      sendWS({ type: 'game_action', action: 'submit_clue', payload: { clue } });
+    });
+  }
+  const wlRange = container.querySelector('#wl-range');
+  const wlVal = container.querySelector('#wl-val');
+  if (wlRange && wlVal) {
+    wlRange.addEventListener('input', () => { wlVal.textContent = `${wlRange.value}%`; });
+  }
+  const wlGuessForm = container.querySelector('#form-wl-guess');
+  if (wlGuessForm) {
+    wlGuessForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = Number(container.querySelector('#wl-range')?.value ?? 50);
+      sendWS({ type: 'game_action', action: 'submit_guess', payload: { value: val } });
+    });
+  }
+
+  // Word Bomb form
+  const wbForm = container.querySelector('#form-wb-pass');
+  if (wbForm) {
+    wbForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = new FormData(wbForm).get('text');
+      sendWS({ type: 'game_action', action: 'pass_bomb', payload: { text } });
+    });
+  }
+
+  // Fake Artist guess form & interactive Canvas
+  const faGuess = container.querySelector('#form-fa-guess');
+  if (faGuess) {
+    faGuess.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const guess = new FormData(faGuess).get('guess');
+      sendWS({ type: 'game_action', action: 'fake_guess', payload: { guess } });
+    });
+  }
+
+  const canvas = container.querySelector('#fake-canvas');
+  if (canvas && room?.game?.id === 'fakeartist') {
+    const ctx = canvas.getContext('2d');
+    const d = room.game.data;
+    const drawAll = (draftPts) => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 6;
+      for (const st of d.strokes || []) {
+        if (!st.points || st.points.length < 2) continue;
+        ctx.strokeStyle = st.color || '#1b2333';
+        ctx.beginPath();
+        st.points.forEach((pt, idx) => {
+          const x = pt[0] * canvas.width;
+          const y = pt[1] * canvas.height;
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+      if (draftPts && draftPts.length >= 2) {
+        ctx.strokeStyle = d.colors?.[myId] || '#1b2333';
+        ctx.beginPath();
+        draftPts.forEach((pt, idx) => {
+          const x = pt[0] * canvas.width;
+          const y = pt[1] * canvas.height;
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+    };
+    drawAll();
+
+    const canDraw = room.game.phase === 'draw' && d.turnPlayerId === myId;
+    if (canDraw) {
+      let drawing = false;
+      let pts = [];
+      const getPt = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        return [
+          Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)),
+          Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height))
+        ];
+      };
+      canvas.addEventListener('pointerdown', (e) => {
+        drawing = true;
+        canvas.setPointerCapture(e.pointerId);
+        pts = [getPt(e)];
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!drawing) return;
+        const p = getPt(e);
+        const last = pts[pts.length - 1];
+        if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) > 0.015) {
+          pts.push(p);
+          drawAll(pts);
+        }
+      });
+      const finishStroke = () => {
+        if (!drawing) return;
+        drawing = false;
+        if (pts.length >= 2) {
+          sendWS({ type: 'game_action', action: 'submit_stroke', payload: { points: pts } });
+        }
+        pts = [];
+      };
+      canvas.addEventListener('pointerup', finishStroke);
+      canvas.addEventListener('pointercancel', finishStroke);
+    }
+  }
+}
+
+// ==================== 7. SPYFALL (สายลับหลงถิ่น) ====================
+function renderSpyfall(room, game, myId, isHost) {
+  const d = game.data;
+  let phaseHtml = '';
+  if (game.phase === 'play') {
+    phaseHtml = `<div class="card">
+      <p class="muted" style="margin-top:0">ผลัดกันถามคำถามในวงเพื่อหาว่าใครคือ "สายลับ" ที่ไม่รู้สถานที่!</p>
+      ${d.isSpy ? `
+        <div class="set-label">เดาสถานที่เลย (ถ้ามั่นใจ!):</div>
+        <div class="chip-grid">
+          ${d.allLocations.map((loc) => `<button class="choice-chip" data-ga="spy_guess" data-loc="${escHtml(loc)}">${escHtml(loc)}</button>`).join('')}
+        </div>
+      ` : `
+        <div class="set-label">สถานที่ที่เป็นไปได้ทั้งหมด:</div>
+        <div class="chip-grid">
+          ${d.allLocations.map((loc) => `<span class="choice-chip ${loc === d.location ? 'active' : ''}">${escHtml(loc)}</span>`).join('')}
+        </div>
+      `}
+      ${isHost ? `<button class="btn-primary mt-16" data-ga="start_vote">เปิดโหวตจับสายลับ</button>` : ''}
+    </div>`;
+  } else if (game.phase === 'vote') {
+    phaseHtml = `<div class="card">
+      <div class="row-between" style="margin-bottom:10px">
+        <strong>โหวตใครคือสายลับ?</strong>
+        <span class="pill-tag">${d.votedIds.length}/${room.players.length} โหวตแล้ว</span>
+      </div>
+      <div class="vote-list">
+        ${room.players.map((p) => {
+          const sel = d.myVote === p.id;
+          return `<button class="vote-btn ${sel ? 'selected' : ''}" data-ga="cast_vote" data-target="${p.id}" ${p.id === myId ? 'disabled' : ''}>
+            <span class="row">${renderAvatar(p.avatar, p.border, 34)} ${escHtml(p.name)}</span>
+            <span>${sel ? '✓ เลือกแล้ว' : (p.id === myId ? 'คุณ' : 'โหวต')}</span>
+          </button>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }
+
+  return `
+    <div class="secret-card">
+      <div style="font-size:12px;opacity:.78">${d.isSpy ? 'บทบาทลับของคุณ' : 'สถานที่และบทบาทของคุณ'}</div>
+      <div class="secret-word-big">${d.isSpy ? '🕵️ คุณคือสายลับ!' : escHtml(d.location)}</div>
+      <div style="font-size:13px;opacity:.85">${d.isSpy ? 'แกล้งเนียนแล้วเดาสถานที่ให้ถูก!' : `บทบาท: ${escHtml(d.myRole)}`}</div>
+    </div>
+    ${phaseHtml}
+  `;
+}
+
+// ==================== 8. WAVELENGTH (คลื่นความถี่) ====================
+function renderWavelength(room, game, myId) {
+  const d = game.data;
+  const psychic = getPlayer(room, d.psychicId);
+  const isPsychic = d.psychicId === myId;
+
+  return `
+    <div class="card">
+      <div class="row-between" style="margin-bottom:8px">
+        <span class="pill-tag">ผู้ส่งคลื่น: ${escHtml(psychic.name)}</span>
+        <span class="muted">${game.phase === 'clue' ? 'รอคำใบ้' : `ทายแล้ว ${d.guessedIds.length}/${room.players.length - 1} คน`}</span>
+      </div>
+      <div class="row-between" style="font-weight:700;font-size:15px">
+        <span>⬅️ ${escHtml(d.leftLabel)}</span>
+        <span>${escHtml(d.rightLabel)} ➡️</span>
+      </div>
+      <div class="spectrum-bar">
+        ${d.target !== null ? `
+          <div class="spectrum-zone" style="left:${d.target}%;width:24%"></div>
+          <div class="spectrum-bullseye" style="left:${d.target}%"></div>
+        ` : ''}
+      </div>
+
+      ${game.phase === 'clue' ? (isPsychic ? `
+        <p class="muted" style="text-align:center">จุดเป้าลับของคุณอยู่ที่ <strong>${d.target}%</strong> — พิมพ์คำใบ้ 1 คำให้เพื่อนจูนคลื่น!</p>
+        <form id="form-wl-clue" class="row mt-8">
+          <input class="chat-input" name="clue" placeholder="พิมพ์คำใบ้..." required />
+          <button class="btn-start" type="submit">ส่งคำใบ้</button>
+        </form>
+      ` : `<p class="muted" style="text-align:center">รอ <strong>${escHtml(psychic.name)}</strong> ส่งคำใบ้คลื่นความถี่...</p>`) : `
+        <div class="secret-card mt-12" style="padding:14px">
+          <div style="font-size:12px;opacity:.75">คำใบ้จาก ${escHtml(psychic.name)}</div>
+          <div class="secret-word-big" style="font-size:24px">"${escHtml(d.clue)}"</div>
+        </div>
+        ${isPsychic
+          ? `<p class="muted" style="text-align:center">รอเพื่อนๆ เลื่อนเข็มจูนคลื่นให้ครบ...</p>`
+          : (d.myGuess !== null
+            ? `<div style="text-align:center"><span class="pill-tag ok">คุณล็อกเข็มที่ ${d.myGuess}% แล้ว รอเพื่อนคนอื่น...</span></div>`
+            : `<form id="form-wl-guess">
+                <div class="row-between"><span class="muted">เลื่อนเข็มของคุณ:</span><strong id="wl-val" style="color:var(--ac);font-size:18px">50%</strong></div>
+                <input id="wl-range" type="range" min="0" max="100" value="50" style="width:100%;margin:12px 0;accent-color:var(--ac)" />
+                <button class="btn-primary" type="submit">ล็อกตำแหน่งนี้!</button>
+              </form>`)}
+      `}
+    </div>
+  `;
+}
+
+// ==================== 9. MOST LIKELY TO (ใครกันแน่?) ====================
+function renderMostLikely(room, game, myId) {
+  const d = game.data;
+  return `
+    <div class="secret-card">
+      <div style="font-size:12px;opacity:.78">คำถามรอบนี้</div>
+      <div class="secret-word-big" style="font-size:20px;line-height:1.4">${escHtml(d.question)}</div>
+    </div>
+    <div class="card">
+      <div class="row-between" style="margin-bottom:10px">
+        <strong>เลือกคนที่ใช่ที่สุด!</strong>
+        <span class="pill-tag">${d.votedIds.length}/${room.players.length} โหวตแล้ว</span>
+      </div>
+      <div class="vote-list">
+        ${room.players.map((p) => {
+          const sel = d.myVote === p.id;
+          return `<button class="vote-btn ${sel ? 'selected' : ''}" data-ga="cast_vote" data-target="${p.id}">
+            <span class="row">${renderAvatar(p.avatar, p.border, 34)} ${escHtml(p.name)} ${p.id === myId ? '(คุณ)' : ''}</span>
+            <span>${sel ? '✓ โหวตแล้ว' : 'เลือก'}</span>
+          </button>`;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+// ==================== 10. WORD BOMB (ระเบิดส่งต่อ) ====================
+function renderWordBomb(room, game, myId) {
+  const d = game.data;
+  const holder = getPlayer(room, d.holderId);
+  const isMyBomb = d.holderId === myId;
+
+  return `
+    <div class="card" style="text-align:center">
+      <span class="pill-tag bad">โจทย์: ${escHtml(d.prompt)}</span>
+      <div style="margin:14px 0"><span class="bomb-pulse">💣</span></div>
+      <div class="row" style="justify-content:center;margin-bottom:10px">
+        ${renderAvatar(holder.avatar, holder.border, 42)}
+        <strong>${isMyBomb ? 'ระเบิดอยู่ที่มือคุณ! รีบตอบ!' : `ระเบิดอยู่ที่ ${escHtml(holder.name)}`}</strong>
+      </div>
+      ${isMyBomb ? `
+        <form id="form-wb-pass" class="row mt-12">
+          <input class="chat-input" name="text" placeholder="พิมพ์คำตอบห้ามซ้ำ..." required autofocus />
+          <button class="btn-danger" type="submit" style="height:42px;padding:0 18px">ส่งต่อ! 💣</button>
+        </form>
+      ` : `<p class="muted">ลุ้นว่า ${escHtml(holder.name)} จะส่งทันก่อนระเบิดไหม!</p>`}
+    </div>
+    ${d.usedAnswers?.length ? `
+      <div class="card">
+        <div class="set-label" style="margin-top:0">คำที่ตอบไปแล้ว (${d.usedAnswers.length})</div>
+        <div class="chip-grid">
+          ${d.usedAnswers.map((a) => `<span class="choice-chip">${escHtml(a.text)}</span>`).join('')}
+        </div>
+      </div>
+    ` : ''}
+  `;
+}
+
+// ==================== 11. TRUTH OR DARE (ความจริงหรือคำท้า) ====================
+function renderTruthDare(room, game, myId) {
+  const d = game.data;
+  const target = getPlayer(room, d.targetId);
+  const isTarget = d.targetId === myId;
+  const lvLabel = d.level === 'chill' ? 'ชิลล์ 🌿' : d.level === 'spicy' ? 'เผ็ดร้อน 🔥' : 'ปาร์ตี้ 🎉';
+
+  if (game.phase === 'choose') {
+    return `<div class="card" style="text-align:center">
+      <span class="pill-tag">ระดับ: ${lvLabel}</span>
+      <div style="margin:14px 0">${renderAvatar(target.avatar, target.border, 68)}</div>
+      <h2 style="margin:0 0 8px">${isTarget ? 'ตาคุณแล้ว!' : `ผู้โชคดี: ${escHtml(target.name)}`}</h2>
+      ${isTarget ? `
+        <p class="muted">เลือกเลย จะเอาความจริง หรือ คำท้า?</p>
+        <div class="row mt-12">
+          <button class="btn-primary" style="flex:1" data-ga="pick_td" data-choice="truth">💬 ความจริง</button>
+          <button class="btn-danger" style="flex:1;height:50px;font-size:16px" data-ga="pick_td" data-choice="dare">🔥 คำท้า</button>
+        </div>
+      ` : `<p class="muted">รอ ${escHtml(target.name)} เลือกระหว่าง ความจริง หรือ คำท้า...</p>`}
+    </div>`;
+  }
+
+  return `
+    <div class="secret-card">
+      <div style="font-size:13px;opacity:.85">${d.choice === 'dare' ? '🔥 คำท้า' : '💬 ความจริง'} สำหรับ ${escHtml(target.name)}</div>
+      <div class="secret-word-big" style="font-size:20px;line-height:1.45">${escHtml(d.prompt)}</div>
+    </div>
+    <div class="card" style="text-align:center">
+      ${isTarget
+        ? `<p class="muted">ทำภารกิจ/ตอบคำถามต่อหน้าเพื่อนในวง แล้วรอเพื่อนโหวตตัดสิน (${d.votedIds.length}/${room.players.length - 1} คน)</p>`
+        : `<p class="muted" style="margin-top:0">เพื่อนโหวตตัดสิน ${escHtml(target.name)} (${d.votedIds.length}/${room.players.length - 1} คน)</p>
+           <div class="row mt-8">
+             <button class="btn-soft" style="flex:1;height:48px;background:var(--oks);color:var(--ok)" data-ga="judge_td" data-choice="pass">✅ ผ่าน ${d.myVote === 'pass' ? '✓' : ''}</button>
+             <button class="btn-soft" style="flex:1;height:48px;background:var(--bads);color:var(--bad)" data-ga="judge_td" data-choice="fail">❌ ไม่ผ่าน ${d.myVote === 'fail' ? '✓' : ''}</button>
+           </div>`}
+    </div>
+  `;
+}
+
+// ==================== 12. FAKE ARTIST (จิตรกรตัวปลอม) ====================
+function renderFakeArtist(room, game, myId) {
+  const d = game.data;
+  const turnP = getPlayer(room, d.turnPlayerId);
+  const isMyTurn = game.phase === 'draw' && d.turnPlayerId === myId;
+
+  let controls = '';
+  if (game.phase === 'draw') {
+    controls = `<div class="row-between mt-8">
+      <span class="pill-tag">รอบวาดที่ ${d.drawCycle}/2</span>
+      <span style="font-size:13.5px;font-weight:700;color:${isMyTurn ? 'var(--ac)' : 'var(--mu)'}">${isMyTurn ? '✏️ ตาคุณ! ลาก 1 เส้นบนกระดาน' : `รอ ${escHtml(turnP.name)} วาด...`}</span>
+    </div>`;
+  } else if (game.phase === 'vote') {
+    controls = `<div class="mt-12">
+      <div class="row-between" style="margin-bottom:8px">
+        <strong>โหวตใครคือจิตรกรตัวปลอม?</strong>
+        <span class="pill-tag">${d.votedIds.length}/${room.players.length} โหวตแล้ว</span>
+      </div>
+      <div class="vote-list">
+        ${room.players.map((p) => {
+          const sel = d.myVote === p.id;
+          return `<button class="vote-btn ${sel ? 'selected' : ''}" data-ga="cast_vote" data-target="${p.id}" ${p.id === myId ? 'disabled' : ''}>
+            <span class="row"><span style="width:12px;height:12px;border-radius:50%;background:${d.colors[p.id] || '#333'};display:inline-block"></span> ${renderAvatar(p.avatar, p.border, 30)} ${escHtml(p.name)}</span>
+            <span>${sel ? '✓ เลือกแล้ว' : (p.id === myId ? 'คุณ' : 'โหวต')}</span>
+          </button>`;
+        }).join('')}
+      </div>
+    </div>`;
+  } else if (game.phase === 'fake_guess') {
+    controls = `<div class="mt-12" style="text-align:center">
+      ${d.isFake
+        ? `<p class="muted">คุณถูกจับได้! แต่ถ้าเดาโจทย์ถูกจะพลิกชนะทันที (+2):</p>
+           <form id="form-fa-guess" class="row">
+             <input class="chat-input" name="guess" placeholder="พิมพ์คำโจทย์ที่เพื่อนวาด..." required />
+             <button class="btn-start" type="submit">เดาโจทย์!</button>
+           </form>`
+        : `<p class="muted">รอจิตรกรตัวปลอมเดาคำโจทย์...</p>`}
+    </div>`;
+  }
+
+  return `
+    <div class="secret-card" style="padding:14px">
+      <div style="font-size:12px;opacity:.78">หมวด: ${escHtml(d.category)}</div>
+      <div class="secret-word-big" style="font-size:22px">${d.isFake ? '🎭 คุณคือจิตรกรตัวปลอม!' : `🎨 โจทย์: ${escHtml(d.word)}`}</div>
+      <div style="font-size:12px;opacity:.82">สีพู่กันของคุณ: <span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${d.colors[myId] || '#fff'};vertical-align:middle;border:1px solid #fff"></span></div>
+    </div>
+    <div class="card">
+      <canvas id="fake-canvas" class="draw-canvas" width="600" height="450"></canvas>
+      ${controls}
+    </div>
+  `;
 }

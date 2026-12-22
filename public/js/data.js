@@ -131,6 +131,91 @@ export const GAMES = [
       'หากรอดจนหมดเวลา (และมีผู้รอดชีวิตมากกว่า 1 คน) ผู้รอดชีวิตทุกคนรับ +1 คะแนน',
       'ช่วงท้ายรอบ ทุกคนมีโอกาสทายคำต้องห้ามของตัวเอง หากทายถูกรับเพิ่มอีก +1 คะแนน!'
     ]
+  },
+  {
+    id: 'spyfall',
+    name: 'สายลับหลงถิ่น',
+    tag: 'เกมสืบสวน · 3–12 คน',
+    desc: 'ทุกคนรู้สถานที่เดียวกัน ยกเว้นสายลับ 1 คนที่ต้องเนียน!',
+    bannerClass: 'hb-spy',
+    minPlayers: 3,
+    maxPlayers: 12,
+    rules: [
+      'ทุกคนจะเห็น "สถานที่" เดียวกันพร้อมบทบาทประจำสถานที่ ยกเว้น 1 คนที่เป็น "สายลับ" ซึ่งจะไม่รู้ว่าอยู่ที่ไหน',
+      'ผลัดกันถามคำถามจับพิรุธกันในวง โดยห้ามเฉลยสถานที่ตรงเกินไปจนสายลับรู้ตัว',
+      'สายลับสามารถกด "เดาสถานที่" ได้ตลอดเวลา หากเดาถูกจะชนะทันที (+2 คะแนน)',
+      'เมื่อพร้อม กัปตันกดเปิดโหวตจับสายลับ หากโหวตถูกตัว ชาวบ้านทุกคนรับ +2 คะแนน!'
+    ]
+  },
+  {
+    id: 'wavelength',
+    name: 'คลื่นความถี่',
+    tag: 'เกมจูนใจ · 2–12 คน',
+    desc: 'ใบ้ 1 คำ แล้วจูนคลื่นเลื่อนเข็มให้ตรงจุดเป้าลับ!',
+    bannerClass: 'hb-wave',
+    minPlayers: 2,
+    maxPlayers: 12,
+    rules: [
+      'สุ่ม 1 คนเป็น "ผู้ส่งคลื่น" ที่จะเห็นสเกลคำตรงข้าม (เช่น เย็นจัด ↔ ร้อนจัด) พร้อมตำแหน่งจุดเป้าลับ (0–100%)',
+      'ผู้ส่งคลื่นพิมพ์คำใบ้ 1 คำที่สื่อถึงตำแหน่งจุดเป้านั้นให้เพื่อนๆ เข้าใจ',
+      'เพื่อนทุกคนเลื่อนเข็มบนแถบสเกลเพื่อทายตำแหน่ง ยิ่งใกล้เป้ามากยิ่งได้คะแนนสูง (สูงสุด +4 คะแนน!)'
+    ]
+  },
+  {
+    id: 'mostlikely',
+    name: 'ใครกันแน่?',
+    tag: 'เกมปาร์ตี้ · 3–15 คน',
+    desc: 'คำถามสุดกวน แอบโหวตชื่อเพื่อนพร้อมกันแล้วดูผล!',
+    bannerClass: 'hb-ml',
+    minPlayers: 3,
+    maxPlayers: 15,
+    rules: [
+      'แต่ละรอบระบบจะสุ่มคำถามสุดกวนขึ้นมา เช่น "ใครมีโอกาสหายตัวไปตอนเช็คบิลมากที่สุด?"',
+      'ทุกคนแอบกดโหวตเลือกชื่อเพื่อนในวงที่ตรงกับคำถามมากที่สุดพร้อมกัน',
+      'เปิดผลโหวตพร้อมกัน! คนที่โหวตตรงกับเสียงส่วนใหญ่ของวงจะได้รับ +1 คะแนน'
+    ]
+  },
+  {
+    id: 'wordbomb',
+    name: 'ระเบิดส่งต่อ',
+    tag: 'เกมไวพริบ · 2–12 คน',
+    desc: 'ตอบคำตามโจทย์แล้วรีบโยนระเบิดก่อนมันจะตูมคามือ!',
+    bannerClass: 'hb-bomb',
+    minPlayers: 2,
+    maxPlayers: 12,
+    rules: [
+      'ระบบสุ่มหมวดหมู่หรือตัวอักษรขึ้นต้น พร้อมตั้งเวลาลับให้ระเบิด (20–42 วินาที ไม่มีใครรู้ว่าจะระเบิดตอนไหน!)',
+      'คนที่ถือระเบิดอยู่ต้องรีบพิมพ์คำตอบที่ตรงโจทย์และไม่ซ้ำกับที่เพื่อนตอบไปแล้ว เพื่อโยนระเบิดให้คนถัดไป',
+      'หากระเบิดตูมคามือใคร คนที่รอดทุกคนในรอบนั้นรับคนละ +1 คะแนน!'
+    ]
+  },
+  {
+    id: 'truthdare',
+    name: 'ความจริงหรือคำท้า',
+    tag: 'เกมปาร์ตี้ · 2–15 คน',
+    desc: 'เลือกความจริงหรือคำท้า ให้เพื่อนในวงโหวตตัดสิน!',
+    bannerClass: 'hb-td',
+    minPlayers: 2,
+    maxPlayers: 15,
+    rules: [
+      'ผลัดกันเป็นผู้โชคดีประจำรอบ เลือกระหว่าง "ความจริง 💬" หรือ "คำท้า 🔥" ตามระดับความแซ่บที่ตั้งไว้',
+      'ตอบคำถามหรือทำภารกิจตามโจทย์ที่สุ่มได้ต่อหน้าเพื่อนในวง',
+      'เพื่อนๆ ในวงกดโหวต "ผ่าน" หรือ "ไม่ผ่าน" หากเสียงส่วนใหญ่ให้ผ่านรับ +1 คะแนน!'
+    ]
+  },
+  {
+    id: 'fakeartist',
+    name: 'จิตรกรตัวปลอม',
+    tag: 'เกมวาดรูป · 4–10 คน',
+    desc: 'ผลัดกันวาดคนละ 1 เส้น จับตัวปลอมที่ไม่รู้โจทย์!',
+    bannerClass: 'hb-fake',
+    minPlayers: 4,
+    maxPlayers: 10,
+    rules: [
+      'ทุกคนเห็นหมวดหมู่และคำโจทย์ที่จะวาดร่วมกัน ยกเว้น "จิตรกรตัวปลอม" 1 คนที่เห็นแค่หมวดหมู่!',
+      'ผลัดกันลากเส้นคนละ 1 เส้นบนกระดานเดียวกัน (คนละ 2 รอบ รวม 2 เส้น)',
+      'วาดครบแล้วโหวตจับตัวปลอม! หากจับได้ ตัวปลอมยังมีโอกาสเดาคำโจทย์ 1 ครั้งเพื่อพลิกชนะ (+2 คะแนน)'
+    ]
   }
 ];
 
@@ -231,6 +316,67 @@ export function renderGameSVG(id) {
         <circle cx="67" cy="62" r="16" fill="#E5484D"/>
         <circle cx="67" cy="62" r="10.5" fill="#FFFFFF"/>
         <rect x="57" y="59.5" width="20" height="5" rx="2.5" transform="rotate(-45 67 62)" fill="#E5484D"/>
+      </svg>`;
+    case 'spyfall':
+      return `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="50" cy="50" r="50" fill="#DCE9FA"/>
+        <ellipse cx="50" cy="40" rx="28" ry="6" fill="#1E293B"/>
+        <path d="M32 39L37 22H63L68 39H32Z" fill="#2B3A55"/>
+        <rect x="35" y="34" width="30" height="4" fill="#F59E0B"/>
+        <circle cx="50" cy="58" r="16" fill="#FFD1AE"/>
+        <rect x="36" y="51" width="12" height="8" rx="3" fill="#0F172A"/>
+        <rect x="52" y="51" width="12" height="8" rx="3" fill="#0F172A"/>
+        <rect x="47" y="54" width="6" height="2.5" fill="#0F172A"/>
+        <path d="M27 88C31 73 69 73 73 88Z" fill="#334155"/>
+        <circle cx="72" cy="70" r="11" fill="#FFFFFF" stroke="#3B82F6" stroke-width="3.5"/>
+        <line x1="80" y1="78" x2="88" y2="86" stroke="#3B82F6" stroke-width="4.5" stroke-linecap="round"/>
+      </svg>`;
+    case 'wavelength':
+      return `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="50" cy="50" r="50" fill="#E3F2FD"/>
+        <path d="M18 66A32 32 0 0 1 82 66Z" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+        <path d="M40 35A32 32 0 0 1 60 35L50 66Z" fill="#60A5FA"/>
+        <path d="M46 34A32 32 0 0 1 54 34L50 66Z" fill="#F43F5E"/>
+        <line x1="50" y1="66" x2="64" y2="36" stroke="#1E293B" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="50" cy="66" r="7" fill="#1E293B"/>
+        <circle cx="50" cy="66" r="3" fill="#FFD34D"/>
+      </svg>`;
+    case 'mostlikely':
+      return `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="50" cy="50" r="50" fill="#FCE7F3"/>
+        <path d="M26 42L35 25L50 36L65 25L74 42H26Z" fill="#FBBF24"/>
+        <circle cx="35" cy="24" r="3.5" fill="#F59E0B"/>
+        <circle cx="50" cy="21" r="4" fill="#EC4899"/>
+        <circle cx="65" cy="24" r="3.5" fill="#F59E0B"/>
+        <circle cx="50" cy="62" r="18" fill="#FFFFFF" stroke="#F472B6" stroke-width="3"/>
+        <text x="50" y="69" text-anchor="middle" font-size="22" font-weight="800" fill="#EC4899">?</text>
+      </svg>`;
+    case 'wordbomb':
+      return `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="50" cy="50" r="50" fill="#FEE2E2"/>
+        <path d="M58 34C62 24 70 22 76 26" stroke="#92400E" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="77" cy="26" r="7" fill="#FBBF24"/>
+        <circle cx="77" cy="26" r="3.5" fill="#EF4444"/>
+        <rect x="44" y="30" width="14" height="9" rx="3" fill="#475569"/>
+        <circle cx="48" cy="60" r="24" fill="#1E293B"/>
+        <ellipse cx="40" cy="51" rx="5" ry="8" transform="rotate(-25 40 51)" fill="#475569"/>
+        <text x="48" y="67" text-anchor="middle" font-size="16" font-weight="800" fill="#FBBF24">!</text>
+      </svg>`;
+    case 'truthdare':
+      return `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="50" cy="50" r="50" fill="#F3E8FF"/>
+        <rect x="18" y="28" width="38" height="30" rx="10" fill="#3B82F6"/>
+        <text x="37" y="48" text-anchor="middle" font-size="16" font-weight="800" fill="#FFFFFF">?</text>
+        <path d="M62 34C72 44 78 52 78 62C78 72 70 79 60 79C50 79 44 72 44 63C44 55 51 50 53 45C56 49 58 49 62 34Z" fill="#F97316"/>
+        <path d="M61 52C66 57 69 61 69 66C69 71 65 74 60 74C55 74 52 71 52 66C52 61 56 58 61 52Z" fill="#FDE047"/>
+      </svg>`;
+    case 'fakeartist':
+      return `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="50" cy="50" r="50" fill="#FEF3C7"/>
+        <rect x="22" y="26" width="56" height="44" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-width="3"/>
+        <path d="M30 56Q42 36 52 50T70 42" stroke="#EC4899" stroke-width="4" stroke-linecap="round" fill="none"/>
+        <path d="M34 60Q50 64 66 56" stroke="#3B82F6" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+        <path d="M62 66L78 50L84 56L68 72L60 74L62 66Z" fill="#F59E0B" stroke="#1E293B" stroke-width="2"/>
       </svg>`;
     default:
       return '';
